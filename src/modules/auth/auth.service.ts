@@ -1,0 +1,97 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { UserService } from '../user/user.service';
+import * as bcrypt from 'bcrypt'
+import { generateTokens, UserDTO, UserGroupDocument, VerificationDTO } from '@faizudheen/shared';
+import { CreateUserInput } from '../user/dto/create-user.input';
+import { JwtService } from '@nestjs/jwt';
+
+@Injectable()
+export class AuthService {
+
+    constructor(
+        private readonly userService: UserService,
+        private readonly jwtService: JwtService
+    ) { }
+
+    async login(email: string, password: string): Promise<VerificationDTO> {
+        const user = await this.validateUser(email, password)
+        if (!user) {
+            throw new BadRequestException("Invalid credentials")
+        }
+        const token = generateTokens(this.jwtService,user)
+        return {
+            accessToken: token.accessToken,
+            refreshToken: token.refreshToken,
+            user: new UserDTO(user)
+        }
+    }
+
+    async registerUser(input: CreateUserInput): Promise<VerificationDTO> {
+        const user = await this.userService.createUser(input);
+        const {accessToken, refreshToken} = generateTokens(this.jwtService,user.user);
+        return {
+            accessToken,
+            refreshToken,
+            user: user.populatedUser
+        }
+    }
+
+    async validateUser(email: string, password: string) {
+        const user = await this.userService.findUserByEmail(email)
+        if (!user) {
+            throw new BadRequestException("Invalid credentials")
+        }
+        const userRole = user?.role as unknown as UserGroupDocument
+        const role = await this.userService.findUserGroupByName("Employee")
+        if (role?._id.toString() !== userRole._id.toString()) {
+            throw new BadRequestException("Invalid credentials")
+        }
+        const isPasswordMatched = await bcrypt.compare(password, user.password)
+        if (!isPasswordMatched) {
+            throw new BadRequestException("Invalid credentials")
+        }
+        return user
+    }
+
+    async refreshToken(refreshToken: string) {
+        const decodedToken = this.jwtService.decode(refreshToken)
+        const user = await this.userService.findById(decodedToken.id)
+        if (!user) {
+            throw new BadRequestException("Invalid credentials")
+        }
+        const token = generateTokens(this.jwtService,user)
+        return {
+            accessToken: token.accessToken,
+            refreshToken: token.refreshToken
+        }
+    }
+
+    async sendOTPVerificationEmail(email: string) {
+        const user = await this.userService.findUserByEmail(email)
+        if (!user) {
+            throw new BadRequestException("User not found")
+        }
+
+        return {
+            hash: "A1B2C3"
+        }
+    }
+
+    async verifyEmailOTP(hash: string, otp: string) {
+
+        if (otp === "123456") {
+            return true;
+        }
+        return false;
+    }
+
+    async resetPassword(email: string, password: string) {
+        const user = await this.userService.findUserByEmail(email)
+        if (!user) {
+            throw new BadRequestException("User not found")
+        }
+        user.password = bcrypt.hashSync(password,12)
+        await user.save()
+        return true;
+    }
+}
