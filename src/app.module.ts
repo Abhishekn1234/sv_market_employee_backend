@@ -5,6 +5,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UserModule } from './modules/user/user.module';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ClodinaryModule } from '@faizudheen/shared';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { MongooseModule } from '@nestjs/mongoose';
        isGlobal:true,
        envFilePath:'.env'
     }),
+    ClodinaryModule,
     MongooseModule.forRoot(process.env.MONGO_DB_URI!),
     AuthModule, 
     UserModule],
