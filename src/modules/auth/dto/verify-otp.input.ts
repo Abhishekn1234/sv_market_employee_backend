@@ -3,12 +3,12 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class VerifyOtpInput {
     @ApiProperty({
-        description: 'Email address',
-        example: 'john.doe@example.com',
+        description: 'hash',
+        example: 'A1B2C3',
     })
-    @IsEmail()
+    @IsString()
     @IsNotEmpty()
-    email: string;
+    hash: string;
 
     @ApiProperty({
         description: 'OTP code',

@@ -41,10 +41,13 @@ export class AuthController {
 
     @Post('verify-otp')
     @ApiOperation({ summary: 'Verify OTP code' })
-    @ApiResponse({ status: 201, description: 'OTP verified successfully' })
+    @ApiResponse({ status: 201, description: 'OTP verified successfully',example:{
+        accessToken:"eyadsadaq2131.....",
+        refreshToken:"eyadsadaq2131....."
+    } })
     @ApiResponse({ status: 400, description: 'Invalid OTP' })
     async verifyOtp(@Body() input: VerifyOtpInput) {
-        return this.authService.verifyEmailOTP(input.email, input.otp);
+        return this.authService.verifyEmailOTP(input.hash, input.otp);
     }
 
     @Post('reset-password')
