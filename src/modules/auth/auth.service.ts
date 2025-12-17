@@ -73,20 +73,28 @@ export class AuthService {
         }
 
         return {
-            hash: "A1B2C3"
+            hash: email
         }
     }
 
     async verifyEmailOTP(hash: string, otp: string) {
 
         if (otp === "123456") {
-            return true;
+            const user = await this.userService.findUserByEmail(hash);
+            if (!user) {
+                throw new BadRequestException("User not found")
+            }
+            const token = generateTokens(this.jwtService,user)
+            return {
+                accessToken: token.accessToken,
+                refreshToken: token.refreshToken
+            }
         }
-        return false;
+        throw new BadRequestException("Invalid OTP"); 
     }
 
-    async resetPassword(email: string, password: string) {
-        const user = await this.userService.findUserByEmail(email)
+    async resetPassword(id:string,password: string) {
+        const user = await this.userService.findById(id)
         if (!user) {
             throw new BadRequestException("User not found")
         }

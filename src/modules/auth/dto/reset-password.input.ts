@@ -3,14 +3,6 @@ import { IsEmail, IsNotEmpty, IsString, Matches, MinLength } from 'class-validat
 
 export class ResetPasswordInput {
     @ApiProperty({
-        description: 'Email address',
-        example: 'john.doe@example.com',
-    })
-    @IsEmail()
-    @IsNotEmpty()
-    email: string;
-
-    @ApiProperty({
         description:
             'New password must be at least 8 characters with alphanumeric and special characters',
         example: 'NewPassword@123',

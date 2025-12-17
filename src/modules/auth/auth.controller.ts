@@ -1,12 +1,13 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { CreateUserInput } from '../user/dto/create-user.input';
-import { LoginInput, RefreshGuard, VerificationDTO } from '@faizudheen/shared';
+import { CurrentUser, JwtAuthGuard, LoginInput, RefreshGuard, VerificationDTO } from '@faizudheen/shared';
 import { SendOtpInput } from './dto/send-otp.input';
 import { VerifyOtpInput } from './dto/verify-otp.input';
 import { ResetPasswordInput } from './dto/reset-password.input';
 import { RefreshTokenInput } from './dto/refresh-token.input';
+import type { JwtUser } from '@faizudheen/shared';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -47,11 +48,13 @@ export class AuthController {
     }
 
     @Post('reset-password')
+    @UseGuards(JwtAuthGuard)
+    @ApiBearerAuth()
     @ApiOperation({ summary: 'Reset user password' })
     @ApiResponse({ status: 201, description: 'Password reset successful' })
     @ApiResponse({ status: 400, description: 'Bad request' })
-    async resetPassword(@Body() input: ResetPasswordInput) {
-        return this.authService.resetPassword(input.email, input.password);
+    async resetPassword(@CurrentUser() user: JwtUser,@Body() input: ResetPasswordInput) {
+        return this.authService.resetPassword(user.id,input.password);
     }
 
     @Post('refresh-token')
