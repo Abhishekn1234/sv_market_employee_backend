@@ -6,6 +6,9 @@ import { UserModule } from './modules/user/user.module';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ClodinaryModule } from '@faizudheen/shared';
+import { WorkerModule } from './modules/worker/worker.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { ServicesModule } from './modules/services/services.module';
 
 @Module({
   imports: [
@@ -16,7 +19,7 @@ import { ClodinaryModule } from '@faizudheen/shared';
     ClodinaryModule,
     MongooseModule.forRoot(process.env.MONGO_DB_URI!),
     AuthModule, 
-    UserModule],
+    UserModule, WorkerModule, CategoriesModule, ServicesModule],
   controllers: [AppController],
   providers: [AppService],
 })

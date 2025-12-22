@@ -3,6 +3,7 @@ import { UserService } from './user.service';
 import { UserController } from './user.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CloudinaryService, DocumentEntity, DocumentSchema, ModuleEntity, ModuleSchema, UserEntity, UserGroup, UserGroupSchema, UserSchema } from '@faizudheen/shared';
+import { WorkerModule } from '../worker/worker.module';
 
 @Module({
   imports:[
@@ -11,7 +12,8 @@ import { CloudinaryService, DocumentEntity, DocumentSchema, ModuleEntity, Module
       {name:UserGroup.name, schema:UserGroupSchema},
       {name:DocumentEntity.name, schema:DocumentSchema },
       {name: ModuleEntity.name, schema:ModuleSchema}
-    ])
+    ]),
+    WorkerModule
   ],
   providers: [UserService, CloudinaryService],
   controllers: [UserController],

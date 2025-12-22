@@ -1,5 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsObject, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { WorkerInput } from 'src/modules/worker/dto/worker.input';
 
 export class UpdateUserInput {
     @ApiPropertyOptional({
@@ -17,4 +19,25 @@ export class UpdateUserInput {
     @IsString()
     @IsOptional()
     address?: string;
+
+
+    
+    @ApiPropertyOptional({
+        description: 'Worker input',
+        type: WorkerInput,
+    })
+    @IsOptional()
+    @Transform(({ value }) => {
+        if (typeof value === 'string') {
+            const parsed = JSON.parse(value);
+            const workerInput = new WorkerInput();
+            Object.assign(workerInput, parsed);
+            return workerInput;
+        }
+        return value;
+    })
+    @IsObject()
+    @ValidateNested()
+    @Type(() => WorkerInput)
+    worker?: WorkerInput;
 }

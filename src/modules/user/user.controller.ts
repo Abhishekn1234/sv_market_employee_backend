@@ -25,6 +25,9 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { UserService } from './user.service';
 import { UpdatePasswordInput } from './dto/update-password.input';
 import { UpdateUserInput } from './dto/update-user.input';
+import { WorkerInput } from '../worker/dto/worker.input';
+import { WorkerDTO } from '../worker/dto/worker.dto';
+import { UpdateProfileResponseDTO } from './dto/update-profile-response.dto';
 
 @ApiTags('User')
 @ApiBearerAuth()
@@ -35,7 +38,7 @@ export class UserController {
 
     @Get('me')
     @ApiOperation({ summary: 'Get current user profile' })
-    @ApiResponse({ status: 200, description: 'User profile retrieved successfully' })
+    @ApiResponse({ status: 200, description: 'User profile retrieved successfully', type: UserDTO })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
     async getProfile(@CurrentUser() user: JwtUser): Promise<UserDTO> {
         const myUser = await this.userService.findById(user.id);
@@ -47,7 +50,7 @@ export class UserController {
 
     @Patch('update-password')
     @ApiOperation({ summary: 'Update user password' })
-    @ApiResponse({ status: 200, description: 'Password updated successfully' })
+    @ApiResponse({ status: 200, description: 'Password updated successfully', type: UserDTO })
     @ApiResponse({ status: 400, description: 'Invalid old password' })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
     async updatePassword(
@@ -76,10 +79,16 @@ export class UserController {
                 idProof: { type: 'string', format: 'binary' },
                 addressProof: { type: 'string', format: 'binary' },
                 photoProof: { type: 'string', format: 'binary' },
+                worker: {
+                    type: 'object', properties: {
+                        categoryIds: { type: 'array', items: { type: 'ObjectIds' } },
+                        serviceTierIds: { type: 'array', items: { type: 'ObjectIds' } },
+                    }
+                }
             },
         },
     })
-    @ApiResponse({ status: 200, description: 'Profile updated successfully' })
+    @ApiResponse({ status: 200, description: 'Profile updated successfully', type: UpdateProfileResponseDTO })
     @ApiResponse({ status: 400, description: 'Bad request' })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
     @UseInterceptors(
@@ -107,6 +116,7 @@ export class UserController {
         },
     ) {
         const updatedUser = await this.userService.updateProfile(user.id, body, files);
-        return new UserDTO(updatedUser);
+        const worker = await this.userService.getWorker(updatedUser._id);
+        return { user: new UserDTO(updatedUser), worker: worker ? new WorkerDTO(worker) : null };
     }
 }

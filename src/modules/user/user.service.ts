@@ -1,11 +1,12 @@
 import { UserEntity, UserEntityDocument } from '@faizudheen/shared/dist/users/schemas/user.schema';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { CreateUserInput } from './dto/create-user.input';
 import { CloudinaryService, DocumentEntity, DocumentEntityDocument, KycStatus, ModuleEntity, UserDTO, UserGroup, UserGroupDocument } from '@faizudheen/shared';
 import * as bcrypt from 'bcrypt'
 import { UpdateUserInput } from './dto/update-user.input';
+import { WorkerService } from '../worker/worker.service';
 
 @Injectable()
 export class UserService {
@@ -17,6 +18,7 @@ export class UserService {
         @InjectModel(DocumentEntity.name)
         private readonly documentModel: Model<DocumentEntityDocument>,
         private readonly cloudinaryService: CloudinaryService,
+        private readonly workerService: WorkerService
         
     ){}
 
@@ -136,8 +138,16 @@ export class UserService {
             user.kycStatus = KycStatus.PENDING;
         }
 
+        if(input.worker){
+            await this.workerService.createOrUpdateWorker(user._id,input.worker)
+        }
+
         await user.save();
         return this.findById(user._id.toString())
+    }
+
+    async getWorker(userId: Types.ObjectId){
+        return await this.workerService.getWorker(userId);
     }
 
     private async replaceDocument(

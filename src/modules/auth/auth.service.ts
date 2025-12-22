@@ -4,29 +4,35 @@ import * as bcrypt from 'bcrypt'
 import { generateTokens, UserDTO, UserGroupDocument, VerificationDTO } from '@faizudheen/shared';
 import { CreateUserInput } from '../user/dto/create-user.input';
 import { JwtService } from '@nestjs/jwt';
+import { WorkerVerificationDTO } from './dto/worker-verification.dto';
+import { WorkerService } from '../worker/worker.service';
+import { WorkerDTO } from '../worker/dto/worker.dto';
 
 @Injectable()
 export class AuthService {
 
     constructor(
         private readonly userService: UserService,
-        private readonly jwtService: JwtService
+        private readonly jwtService: JwtService,
+        private readonly workerService: WorkerService
     ) { }
 
-    async login(email: string, password: string): Promise<VerificationDTO> {
+    async login(email: string, password: string): Promise<WorkerVerificationDTO> {
         const user = await this.validateUser(email, password)
         if (!user) {
             throw new BadRequestException("Invalid credentials")
         }
+        const worker = await this.workerService.getWorker(user._id)
         const token = generateTokens(this.jwtService,user)
         return {
             accessToken: token.accessToken,
             refreshToken: token.refreshToken,
-            user: new UserDTO(user)
+            user: new UserDTO(user),
+            worker: worker ? new WorkerDTO(worker) : null
         }
     }
 
-    async registerUser(input: CreateUserInput): Promise<VerificationDTO> {
+    async registerUser(input: CreateUserInput): Promise<WorkerVerificationDTO> {
         const user = await this.userService.createUser(input);
         const {accessToken, refreshToken} = generateTokens(this.jwtService,user.user);
         return {

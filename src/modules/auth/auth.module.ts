@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthStrategy, JwtRefreshStrategy } from '@faizudheen/shared';
 import { UserModule } from '../user/user.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { WorkerModule } from '../worker/worker.module';
 
 @Module({
   imports:[
@@ -18,7 +19,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       }),
       inject: [ConfigService]
     }),
-    UserModule
+    UserModule,
+    WorkerModule
   ],
   providers: [AuthService,AuthStrategy, JwtRefreshStrategy],
   controllers: [AuthController]
