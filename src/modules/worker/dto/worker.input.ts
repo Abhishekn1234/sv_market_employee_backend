@@ -28,7 +28,7 @@ export class WorkerInput {
     @ApiProperty({
         description: "Current status of the worker",
         enum: WorkerStatus,
-        example: 'active',
+        example: 'ONLINE',
     })
     @IsOptional()
     @IsEnum(WorkerStatus)
