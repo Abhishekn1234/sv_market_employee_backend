@@ -1,5 +1,7 @@
-import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsArray, IsMongoId, IsOptional } from "class-validator";
+import { WorkerStatus } from "@faizudheen/shared";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { IsArray, IsEnum, IsMongoId, IsNumber, IsOptional } from "class-validator";
 
 
 export class WorkerInput {
@@ -22,5 +24,37 @@ export class WorkerInput {
     @IsArray()
     @IsMongoId({ each: true })
     serviceTierIds?: string[];
+
+    @ApiProperty({
+        description: "Current status of the worker",
+        enum: WorkerStatus,
+        example: 'active',
+    })
+    @IsOptional()
+    @IsEnum(WorkerStatus)
+    status?: WorkerStatus;
+
+
+    @ApiProperty({
+        description: "Current location of the worker :-> coordinates: [lng, lat]",
+        type: Object,
+        example: {
+            type: 'Point',
+            coordinates: [12.9716, 77.5946]
+        }
+    })
+    @Type(() => Object)
+    location: {
+        type: 'Point';
+        coordinates: [number, number];
+    }
+
+    @ApiPropertyOptional({
+        description: "Current service radius of the worker",
+        example: 1,
+    })
+    @IsOptional()
+    @IsNumber()
+    serviceRadius?: number;
 
 }

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { ArgumentsHost, Catch, ExceptionFilter, Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
@@ -13,14 +13,18 @@ import { ServicesModule } from './modules/services/services.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
-       isGlobal:true,
-       envFilePath:'.env'
+      isGlobal: true,
+      envFilePath: '.env'
     }),
     ClodinaryModule,
     MongooseModule.forRoot(process.env.MONGO_DB_URI!),
-    AuthModule, 
-    UserModule, WorkerModule, CategoriesModule, ServicesModule],
+    AuthModule,
+    UserModule,
+    WorkerModule,
+    CategoriesModule,
+    ServicesModule
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }

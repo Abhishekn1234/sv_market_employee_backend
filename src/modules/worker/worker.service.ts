@@ -8,37 +8,47 @@ import { WorkerDTO } from './dto/worker.dto';
 @Injectable()
 export class WorkerService {
     constructor(
-        @InjectModel(WorkerEntity.name) 
+        @InjectModel(WorkerEntity.name)
         private workerModel: Model<WorkerDocument>,
-    ){}
+    ) { }
 
 
-    async createOrUpdateWorker(userId: Types.ObjectId, input: WorkerInput):Promise<WorkerDTO>{
+    async createOrUpdateWorker(userId: Types.ObjectId, input: WorkerInput): Promise<WorkerDTO> {
         let worker: WorkerDocument | null;
-        worker = await this.workerModel.findOne({userId});
+        worker = await this.workerModel.findOne({ userId });
         const categoryIds = input.categoryIds?.map(id => new Types.ObjectId(id)) ?? [];
         const serviceTierIds = input.serviceTierIds?.map(id => new Types.ObjectId(id)) ?? [];
-        if(!worker){
+        if (!worker) {
             worker = await this.workerModel.create({
                 userId,
                 categoryIds,
                 serviceTierIds,
-                status: WorkerStatus.WAITING_DOCUMENTS
+                status: WorkerStatus.PENDING_APPROVAL,
+                location: input.location,
+                serviceRadius: 1,
             })
 
             return worker;
         }
+        if(!worker.location){
+            worker.location = {
+                type:'Point',
+                coordinates:[39.1611, 21.5292]
+            }
+        }
 
-        worker!.categoryIds = categoryIds;
-        worker!.serviceTierIds = serviceTierIds;
-        worker!.status = WorkerStatus.PENDING_APPROVAL
+        worker!.categoryIds = categoryIds.length > 0 ? categoryIds : worker!.categoryIds;
+        worker!.serviceTierIds = serviceTierIds.length > 0 ? serviceTierIds : worker!.serviceTierIds;
+        worker!.status =input.status ?? worker.status;
+        worker!.location = input.location ?? worker!.location;
+        worker!.serviceRadius = input.serviceRadius ?? worker!.serviceRadius;
         await worker!.save();
 
         return worker!;
     }
 
-    async getWorker(userId: Types.ObjectId){
-        const worker = await this.workerModel.findOne({userId});
+    async getWorker(userId: Types.ObjectId) {
+        const worker = await this.workerModel.findOne({ userId });
         return worker;
     }
 }

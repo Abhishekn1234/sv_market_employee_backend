@@ -24,9 +24,26 @@ export class WorkerDTO {
     })
     status: WorkerStatus;
 
+    @ApiProperty({
+        description: 'Current location of the worker',
+        type: Object,
+        example: {
+            type: 'Point',
+            coordinates: [12.9716, 77.5946]
+        }
+    })
+    location?: {
+        type: "Point";
+        coordinates?: [number, number] | undefined;
+    } | undefined
+
     constructor(worker: WorkerDocument) {
         this.categoryIds = worker.categoryIds;
         this.serviceTierIds = worker.serviceTierIds;
         this.status = worker.status;
+        this.location = {
+            type: "Point",
+            coordinates: [0,0]
+        };
     }
 }
