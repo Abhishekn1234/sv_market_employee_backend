@@ -50,7 +50,7 @@ export class WorkerInput {
     }
 
     @ApiPropertyOptional({
-        description: "Current service radius of the worker",
+        description: "Current service radius of the worker. This is in KM",
         example: 1,
     })
     @IsOptional()
