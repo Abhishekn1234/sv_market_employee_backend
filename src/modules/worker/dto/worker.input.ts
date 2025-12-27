@@ -1,7 +1,8 @@
 import { WorkerStatus } from "@faizudheen/shared";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsArray, IsEnum, IsMongoId, IsNumber, IsOptional } from "class-validator";
+import { IsArray, IsEnum, IsMongoId, IsNumber, IsOptional, ValidateNested } from "class-validator";
+import { GeoPointDTO } from "./geo-point.dto";
 
 
 export class WorkerInput {
@@ -36,18 +37,11 @@ export class WorkerInput {
 
 
     @ApiProperty({
-        description: "Current location of the worker :-> coordinates: [lng, lat]",
-        type: Object,
-        example: {
-            type: 'Point',
-            coordinates: [12.9716, 77.5946]
-        }
+        description: 'Current location of the worker (GeoJSON Point)'
     })
-    @Type(() => Object)
-    location: {
-        type: 'Point';
-        coordinates: [number, number];
-    }
+    @ValidateNested()
+    @Type(() => GeoPointDTO)
+    location: GeoPointDTO;
 
     @ApiPropertyOptional({
         description: "Current service radius of the worker. This is in KM",
