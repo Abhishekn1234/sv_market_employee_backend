@@ -8,8 +8,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { WorkerModule } from '../worker/worker.module';
 
 @Module({
-  imports:[
-   JwtModule.registerAsync({
+  imports: [
+    JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>("JWT_SECRET"),
@@ -22,7 +22,8 @@ import { WorkerModule } from '../worker/worker.module';
     UserModule,
     WorkerModule
   ],
-  providers: [AuthService,AuthStrategy, JwtRefreshStrategy],
-  controllers: [AuthController]
+  providers: [AuthService, AuthStrategy, JwtRefreshStrategy],
+  controllers: [AuthController],
+  exports: [AuthService, JwtModule]
 })
-export class AuthModule {}
+export class AuthModule { }

@@ -9,6 +9,8 @@ import { ClodinaryModule } from '@faizudheen/shared';
 import { WorkerModule } from './modules/worker/worker.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ServicesModule } from './modules/services/services.module';
+import { RedisModule } from './modules/redis/redis.module';
+import { SocketModule } from './modules/socket/socket.module';
 
 @Module({
   imports: [
@@ -22,7 +24,9 @@ import { ServicesModule } from './modules/services/services.module';
     UserModule,
     WorkerModule,
     CategoriesModule,
-    ServicesModule
+    ServicesModule,
+    RedisModule,
+    SocketModule
   ],
   controllers: [AppController],
   providers: [AppService],
