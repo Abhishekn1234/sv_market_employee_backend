@@ -30,7 +30,7 @@ export class WorkerController {
     @ApiResponse({
         status: 400,
         description: 'Invalid worker status provided'
-    })
+    }) 
     @ApiResponse({
         status: 401,
         description: 'Unauthorized - Invalid or missing JWT token'

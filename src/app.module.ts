@@ -11,6 +11,8 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { ServicesModule } from './modules/services/services.module';
 import { RedisModule } from './modules/redis/redis.module';
 import { SocketModule } from './modules/socket/socket.module';
+import { BookingModule } from './modules/booking/booking.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
@@ -21,12 +23,17 @@ import { SocketModule } from './modules/socket/socket.module';
     ClodinaryModule,
     MongooseModule.forRoot(process.env.MONGO_DB_URI!),
     AuthModule,
+    EventEmitterModule.forRoot({
+      wildcard: true,
+      delimiter:'.'
+    }),
     UserModule,
     WorkerModule,
     CategoriesModule,
     ServicesModule,
     RedisModule,
-    SocketModule
+    SocketModule,
+    BookingModule
   ],
   controllers: [AppController],
   providers: [AppService],

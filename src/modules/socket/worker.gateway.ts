@@ -2,11 +2,14 @@ import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway, WebSocketSe
 import { Server, Socket } from "socket.io";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
+import { UnauthorizedException, UseGuards } from "@nestjs/common";
+import { SocketAuthGuard } from "./socket-auth.guard";
 
 @WebSocketGateway({
     namespace: '/workers',
     cors: true,
 })
+@UseGuards(SocketAuthGuard)
 export class WorkerGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     @WebSocketServer()
@@ -21,6 +24,7 @@ export class WorkerGateway implements OnGatewayConnection, OnGatewayDisconnect {
         try {
             const token = client.handshake.headers?.authorization?.split(' ')[1] ||
                 client.handshake.auth?.token;
+                
 
             if (!token) {
                 console.log('🔴 Connection rejected: No token provided');
@@ -46,6 +50,7 @@ export class WorkerGateway implements OnGatewayConnection, OnGatewayDisconnect {
         } catch (error) {
             console.log('🔴 Connection rejected: Invalid token');
             client.disconnect();
+            throw new UnauthorizedException('🔴 Connection rejected: Invalid token')
         }
     }
 
