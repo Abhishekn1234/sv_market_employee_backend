@@ -17,10 +17,7 @@ export class BookingEventSubscriber implements OnModuleInit {
         })
 
         this.redis.on('message', async (channel, message) => {
-            console.log(channel)
             if(channel !== BookingEvents.CREATED) return;
-
-            console.log(message)
             const event = JSON.parse(message);
             await this.handleBookingCreated(event);
         })
@@ -31,7 +28,6 @@ export class BookingEventSubscriber implements OnModuleInit {
         workerIds: string[];
     }) {
         for(const workerId of event.workerIds){
-            console.log(event.booking)
             this.workerGateway.server
             .to(`worker:${workerId}`)
             .emit(BookingEvents.CREATED,{
