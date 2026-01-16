@@ -306,32 +306,37 @@ export class BookingService {
   ]);
     }
 
-    // async cancelBooking(
-    //     bookingId: Types.ObjectId,
-    //     bookingStatus: BookingStatus
-    // ){
-    //     let booking = await this.bookingModel.findById(bookingId);
-    //     if(!booking){
-    //         throw new NotFoundException("Booking not found");
-    //     }
+    async cancelBooking(
+        bookingId: Types.ObjectId,
+        workerId: Types.ObjectId
+    ){
+        let booking = await this.bookingModel.findById(bookingId);
+        if(!booking){
+            throw new NotFoundException("Booking not found");
+        }
 
-    //     const allowedStatus = [
-    //         BookingStatus.WORKER_ACCEPTED,
-    //         BookingStatus.WORKER_CANCELLED
-    //     ];
+        const allowedStatus = [
+            BookingStatus.WORKER_ACCEPTED,
+            BookingStatus.WORKER_CANCELLED
+        ];
 
-    //     if(!allowedStatus.includes(bookingStatus)){
-    //         throw new ForbiddenException("Invalid Booking Status")
-    //     }
+        if(!allowedStatus.includes(booking.status)){
+            throw new ForbiddenException("From this state booking can't be cancelled")
+        }
 
-    //     await this.bookingModel.updateOne({_id: bookingId},{
-    //         $set:{
-    //             status: BookingStatus.WORKER_CANCELLED,
-    //             completedAt: new Date()
-    //         }
+        await this.bookingModel.updateOne({_id: bookingId},{
+            $set:{
+                status: BookingStatus.WORKER_CANCELLED,
+                completedAt: new Date()
+            }
+        })
 
-    //     })
+        await this.assignWorkerModel.deleteOne({bookingId: bookingId, workerId: workerId})
 
-    //     await this.workerService.createOrUpdateWorker(workerId, {})
-    // }
+        await this.workerModel.updateOne({_id: workerId},{
+            $set:{
+                status: WorkerStatus.ONLINE
+            }
+        })
+    }
 }

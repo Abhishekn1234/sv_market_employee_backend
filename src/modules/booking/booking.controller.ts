@@ -4,6 +4,7 @@ import { BookingInput } from './dto/booking.input';
 import { Types } from 'mongoose';
 import { CurrentUser, JwtAuthGuard } from '@faizudheen/shared';
 import type { JwtUser, PaginationInput } from '@faizudheen/shared';
+import { CancelBookingInput } from './dto/cancel-booking.input';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Booking')
@@ -43,5 +44,16 @@ export class BookingController {
         @CurrentUser() user: JwtUser
     ) {
         return await this.bookingService.getActiveBookingForWorker(new Types.ObjectId(user.id));
+    }
+
+
+    @ApiOperation({ summary: 'Cancel a booking' })
+    @ApiResponse({ status: 200, description: 'Booking cancelled successfully' })
+    @Post('cancel')
+    async cancelBooking(
+        @Body() input: CancelBookingInput,
+        @CurrentUser() user: JwtUser
+    ) {
+        return this.bookingService.cancelBooking(new Types.ObjectId(input.bookingId), new Types.ObjectId(user.id));
     }
 }
