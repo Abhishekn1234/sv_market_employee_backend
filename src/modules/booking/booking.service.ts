@@ -1,5 +1,5 @@
-import { BookingDocument, BookingEntity, BookingEvents, BookingStatus, ServiceEntity, BookingService as CommonBookingService, PaginationInput, PaginationDTO, AssignWorkerEntity, AssignWorkerDocument, WorkerJobStatus, WorkerStatus, WorkerEntity, WorkerDocument } from '@faizudheen/shared';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BookingDocument, BookingEntity, BookingEvents, BookingStatus, ServiceEntity, BookingService as CommonBookingService, PaginationInput, PaginationDTO, AssignWorkerEntity, AssignWorkerDocument, WorkerJobStatus, WorkerStatus, WorkerEntity, WorkerDocument, OTPService, OTPPurpose, StartWorkInput, CompleteWorkInput, VerifyOTPInput, InvoiceService, PricingMode } from '@faizudheen/shared';
+import { ForbiddenException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -18,7 +18,9 @@ export class BookingService {
         private readonly workerService: WorkerService,
 
         private readonly eventEmitter: EventEmitter2,
-        private readonly commonBookingService: CommonBookingService
+        private readonly commonBookingService: CommonBookingService,
+        private readonly otpService: OTPService,
+        private readonly invoiceService: InvoiceService
     ) { }
 
     async updateBooking(
@@ -58,8 +60,8 @@ export class BookingService {
                         status: BookingStatus.WORKER_ACCEPTED
                     }
                 })
-                await this.workerModel.updateOne({_id:workerId},{
-                    $set:{
+                await this.workerModel.updateOne({ _id: workerId }, {
+                    $set: {
                         status: WorkerStatus.IN_SERVICE
                     }
                 });
@@ -67,7 +69,7 @@ export class BookingService {
         }
     }
 
-    async getCurrentBookings(workerId: Types.ObjectId,pagination:PaginationInput) {
+    async getCurrentBookings(workerId: Types.ObjectId, pagination: PaginationInput) {
         const worker = await this.workerService.getWorker(workerId);
         if (!worker) {
             throw new NotFoundException("Worker not found");
@@ -202,7 +204,7 @@ export class BookingService {
         const bookings = result?.data ?? [];
         const totalItems = result?.totalCount?.[0]?.count ?? 0;
 
-        const totalPages = Math.ceil(totalItems/limit);
+        const totalPages = Math.ceil(totalItems / limit);
 
         const paginationResponse: PaginationDTO = {
             totalItems,
@@ -213,105 +215,105 @@ export class BookingService {
         }
 
         return {
-            data:bookings,
+            data: bookings,
             pagiation: paginationResponse
         }
 
 
     }
 
-    async getActiveBookingForWorker(workerId: Types.ObjectId){
+    async getActiveBookingForWorker(workerId: Types.ObjectId) {
         return this.assignWorkerModel.aggregate([
-    {
-      $match: {
-        workerId,
-        status: { $in: [WorkerJobStatus.ASSIGNED, WorkerJobStatus.STARTED] },
-      },
-    },
-    { $limit: 1 },
+            {
+                $match: {
+                    workerId,
+                    status: { $in: [WorkerJobStatus.ASSIGNED, WorkerJobStatus.STARTED] },
+                },
+            },
+            { $limit: 1 },
 
-    {
-      $lookup: {
-        from: "bookings",
-        localField: "bookingId",
-        foreignField: "_id",
-        as: "booking",
-      },
-    },
-    { $unwind: "$booking" },
+            {
+                $lookup: {
+                    from: "bookings",
+                    localField: "bookingId",
+                    foreignField: "_id",
+                    as: "booking",
+                },
+            },
+            { $unwind: "$booking" },
 
-    {
-      $lookup: {
-        from: "services",
-        localField: "booking.serviceId",
-        foreignField: "_id",
-        as: "service",
-      },
-    },
-    { $unwind: "$service" },
+            {
+                $lookup: {
+                    from: "services",
+                    localField: "booking.serviceId",
+                    foreignField: "_id",
+                    as: "service",
+                },
+            },
+            { $unwind: "$service" },
 
-    {
-      $lookup: {
-        from: "servicetiers",
-        localField: "booking.serviceTierId",
-        foreignField: "_id",
-        as: "serviceTier",
-      },
-    },
-    { $unwind: "$serviceTier" },
+            {
+                $lookup: {
+                    from: "servicetiers",
+                    localField: "booking.serviceTierId",
+                    foreignField: "_id",
+                    as: "serviceTier",
+                },
+            },
+            { $unwind: "$serviceTier" },
 
-    {
-      $lookup: {
-        from: "users",
-        localField: "booking.userId",
-        foreignField: "_id",
-        as: "customer",
-      },
-    },
-    { $unwind: "$customer" },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "booking.userId",
+                    foreignField: "_id",
+                    as: "customer",
+                },
+            },
+            { $unwind: "$customer" },
 
-    {
-      $project: {
-        _id: 1,
-        status: 1,
-        startedAt: 1,
-        assignedAt: 1,
+            {
+                $project: {
+                    _id: 1,
+                    status: 1,
+                    startedAt: 1,
+                    assignedAt: 1,
 
-        booking: {
-          _id: 1,
-          status: 1,
-          bookingType: 1,
-          amount: 1,
-          pricingMode: 1,
-          location: 1,
-        },
+                    booking: {
+                        _id: 1,
+                        status: 1,
+                        bookingType: 1,
+                        amount: 1,
+                        pricingMode: 1,
+                        location: 1,
+                    },
 
-        service: {
-          _id: 1,
-          name: 1,
-        },
+                    service: {
+                        _id: 1,
+                        name: 1,
+                    },
 
-        serviceTier: {
-          _id: 1,
-          displayName: 1,
-        },
+                    serviceTier: {
+                        _id: 1,
+                        displayName: 1,
+                    },
 
-        customer: {
-          _id: 1,
-          fullName: 1,
-          phone: 1,
-        },
-      },
-    },
-  ]);
+                    customer: {
+                        _id: 1,
+                        fullName: 1,
+                        phone: 1,
+                    },
+                },
+            },
+        ]);
     }
 
     async cancelBooking(
         bookingId: Types.ObjectId,
         workerId: Types.ObjectId
-    ){
+    ) {
         let booking = await this.bookingModel.findById(bookingId);
-        if(!booking){
+        if (!booking) {
             throw new NotFoundException("Booking not found");
         }
 
@@ -320,23 +322,265 @@ export class BookingService {
             BookingStatus.WORKER_CANCELLED
         ];
 
-        if(!allowedStatus.includes(booking.status)){
+        if (!allowedStatus.includes(booking.status)) {
             throw new ForbiddenException("From this state booking can't be cancelled")
         }
 
-        await this.bookingModel.updateOne({_id: bookingId},{
-            $set:{
+        await this.bookingModel.updateOne({ _id: bookingId }, {
+            $set: {
                 status: BookingStatus.WORKER_CANCELLED,
                 completedAt: new Date()
             }
         })
 
-        await this.assignWorkerModel.deleteOne({bookingId: bookingId, workerId: workerId})
 
-        await this.workerModel.updateOne({_id: workerId},{
-            $set:{
+        await this.assignWorkerModel.deleteOne({ bookingId: bookingId, workerId: workerId })
+
+        await this.workerModel.updateOne({ _id: workerId }, {
+            $set: {
                 status: WorkerStatus.ONLINE
             }
         })
     }
+
+    /**
+     * Worker starts work by entering OTP
+     */
+    async startWork(workerId: Types.ObjectId, input: StartWorkInput) {
+        const bookingId = new Types.ObjectId(input.bookingId);
+
+        // Verify worker is assigned to this booking
+        const assignment = await this.assignWorkerModel.findOne({
+            bookingId,
+            workerId,
+            status: WorkerJobStatus.ASSIGNED
+        });
+
+        if (!assignment) {
+            throw new NotFoundException('You are not assigned to this booking or work has already started');
+        }
+
+        // Get booking
+        const booking = await this.bookingModel.findById(bookingId);
+        if (!booking) {
+            throw new NotFoundException('Booking not found');
+        }
+
+        // Verify booking status
+        if (booking.status !== BookingStatus.WORKER_ACCEPTED) {
+            throw new BadRequestException('Booking must be in WORKER_ACCEPTED status');
+        }
+
+        // Verify OTP
+        await this.otpService.verifyOTP(
+            bookingId,
+            input.otp,
+            OTPPurpose.WORK_START,
+            workerId
+        );
+
+        // Update booking status
+        await this.bookingModel.updateOne(
+            { _id: bookingId },
+            {
+                $set: {
+                    status: BookingStatus.IN_PROGRESS,
+                    startedAt: new Date()
+                }
+            }
+        );
+
+        // Update assignment status
+        await this.assignWorkerModel.updateOne(
+            { _id: assignment._id },
+            {
+                $set: {
+                    status: WorkerJobStatus.STARTED,
+                    startedAt: new Date()
+                }
+            }
+        );
+
+        // Emit event
+        this.eventEmitter.emit(BookingEvents.WORK_STARTED, {
+            eventName: BookingEvents.WORK_STARTED,
+            bookingId,
+            workerId
+        });
+
+        return {
+            success: true,
+            message: 'Work started successfully'
+        };
+    }
+
+    /**
+     * Worker marks work as completed
+     */
+    async completeWork(workerId: Types.ObjectId, input: CompleteWorkInput) {
+        const bookingId = new Types.ObjectId(input.bookingId);
+
+        // Verify worker is assigned to this booking
+        const assignment = await this.assignWorkerModel.findOne({
+            bookingId,
+            workerId,
+            status: WorkerJobStatus.STARTED
+        });
+
+        if (!assignment) {
+            throw new NotFoundException('You are not assigned to this booking or work has not started yet');
+        }
+
+        // Get booking
+        const booking = await this.bookingModel.findById(bookingId);
+        if (!booking) {
+            throw new NotFoundException('Booking not found');
+        }
+
+        // Verify booking status
+        if (booking.status !== BookingStatus.IN_PROGRESS) {
+            throw new BadRequestException('Booking must be in IN_PROGRESS status');
+        }
+
+        // Validate work duration based on pricing mode
+        if (booking.pricingMode === PricingMode.HOURLY) {
+            if (!input.actualWorkHours || input.actualWorkHours <= 0) {
+                throw new BadRequestException('Actual work hours required for hourly pricing');
+            }
+        } else if (booking.pricingMode === PricingMode.PER_DAY) {
+            if (!input.actualWorkDays || input.actualWorkDays <= 0) {
+                throw new BadRequestException('Actual work days required for daily pricing');
+            }
+        }
+
+        // Update booking with actual work duration
+        const updateData: any = {
+            status: BookingStatus.WORK_COMPLETED_PENDING
+        };
+
+        if (input.actualWorkHours) {
+            updateData.actualWorkHours = input.actualWorkHours;
+        }
+
+        if (input.actualWorkDays) {
+            updateData.actualWorkDays = input.actualWorkDays;
+        }
+
+        await this.bookingModel.updateOne(
+            { _id: bookingId },
+            { $set: updateData }
+        );
+
+        // Emit event
+        this.eventEmitter.emit(BookingEvents.WORK_COMPLETED_BY_WORKER, {
+            eventName: BookingEvents.WORK_COMPLETED_BY_WORKER,
+            bookingId,
+            workerId,
+            actualWorkHours: input.actualWorkHours,
+            actualWorkDays: input.actualWorkDays
+        });
+
+        return {
+            success: true,
+            message: 'Work marked as completed. Customer will generate an OTP for confirmation.'
+        };
+    }
+
+    /**
+     * Worker verifies completion OTP and finalizes work
+     */
+    async verifyCompletionOTP(workerId: Types.ObjectId, input: VerifyOTPInput) {
+        const bookingId = new Types.ObjectId(input.bookingId);
+
+        // Verify worker is assigned to this booking
+        const assignment = await this.assignWorkerModel.findOne({
+            bookingId,
+            workerId,
+            status: WorkerJobStatus.STARTED
+        });
+
+        if (!assignment) {
+            throw new NotFoundException('You are not assigned to this booking');
+        }
+
+        // Get booking
+        const booking = await this.bookingModel.findById(bookingId);
+        if (!booking) {
+            throw new NotFoundException('Booking not found');
+        }
+
+        // Verify booking status
+        if (booking.status !== BookingStatus.WORK_COMPLETED_PENDING) {
+            throw new BadRequestException('Booking must be in WORK_COMPLETED_PENDING status');
+        }
+
+        // Verify OTP
+        await this.otpService.verifyOTP(
+            bookingId,
+            input.otp,
+            OTPPurpose.WORK_COMPLETE,
+            workerId
+        );
+
+        // Update assignment status
+        await this.assignWorkerModel.updateOne(
+            { _id: assignment._id },
+            {
+                $set: {
+                    status: WorkerJobStatus.COMPLETED,
+                    completedAt: new Date()
+                }
+            }
+        );
+
+        // Update booking status
+        await this.bookingModel.updateOne(
+            { _id: bookingId },
+            {
+                $set: {
+                    status: BookingStatus.COMPLETED,
+                    completedAt: new Date()
+                }
+            }
+        );
+
+        // Generate invoice
+        const invoice = await this.invoiceService.generateInvoice(bookingId);
+
+        // Update booking with invoice reference and status
+        await this.bookingModel.updateOne(
+            { _id: bookingId },
+            {
+                $set: {
+                    status: BookingStatus.INVOICE_GENERATED,
+                    invoiceId: invoice._id
+                }
+            }
+        );
+
+        // Emit events
+        this.eventEmitter.emit(BookingEvents.COMPLETION_CONFIRMED, {
+            eventName: BookingEvents.COMPLETION_CONFIRMED,
+            bookingId,
+            workerId
+        });
+
+        this.eventEmitter.emit(BookingEvents.INVOICE_GENERATED, {
+            eventName: BookingEvents.INVOICE_GENERATED,
+            bookingId,
+            invoiceId: invoice._id
+        });
+
+        return {
+            success: true,
+            message: 'Work completion confirmed. Invoice has been generated.',
+            invoice: {
+                invoiceId: invoice._id,
+                invoiceNumber: invoice.invoiceNumber,
+                finalAmount: invoice.finalAmount,
+                currency: invoice.currency
+            }
+        };
+    }
 }
+
